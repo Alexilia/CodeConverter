@@ -679,4 +679,82 @@ End Class");
     End Sub
 End Class");
     }
+
+    [Fact]
+    public async Task CastsSelectingConstructorOverloadTogetherAreKeptAsync()
+    {
+        await TestConversionCSharpToVisualBasicAsync(
+            @"public class P
+{
+    public P(int i) { }
+    public P(long l) { }
+    public static P Either(bool b, int x, int y) { return new P(b ? (long)x : (long)y); }
+    public static P Sum(int x, int y) { return new P((long)x + (long)y); }
+}
+
+public class Q
+{
+    public Q(int a, int b) { }
+    public Q(long a, long b) { }
+    public static Q Both(int a, int b) { return new Q((long)a, (long)b); }
+}
+
+public class R
+{
+    public R(int a, long b, long c) { }
+    public R(long a, int b, int c) { }
+    public static R Mixed(long l, int a, int b) { return new R((int)l, (long)a, (long)b); }
+}",
+            @"Public Class P
+    Public Sub New(i As Integer)
+    End Sub
+    Public Sub New(l As Long)
+    End Sub
+    Public Shared Function Either(b As Boolean, x As Integer, y As Integer) As P
+        Return New P(If(b, CLng(x), CLng(y)))
+    End Function
+    Public Shared Function Sum(x As Integer, y As Integer) As P
+        Return New P(CLng(x) + CLng(y))
+    End Function
+End Class
+
+Public Class Q
+    Public Sub New(a As Integer, b As Integer)
+    End Sub
+    Public Sub New(a As Long, b As Long)
+    End Sub
+    Public Shared Function Both(a As Integer, b As Integer) As Q
+        Return New Q(CLng(a), CLng(b))
+    End Function
+End Class
+
+Public Class R
+    Public Sub New(a As Integer, b As Long, c As Long)
+    End Sub
+    Public Sub New(a As Long, b As Integer, c As Integer)
+    End Sub
+    Public Shared Function Mixed(l As Long, a As Integer, b As Integer) As R
+        Return New R(CInt(l), CLng(a), CLng(b))
+    End Function
+End Class");
+    }
+
+    [Fact]
+    public async Task CastSelectingGenericMethodTypeArgumentIsKeptAsync()
+    {
+        await TestConversionCSharpToVisualBasicAsync(
+            @"public class G
+{
+    public static string Show<T>(T x) { return typeof(T).Name; }
+    public static string FromLong(long l) { return Show((int)l); }
+}",
+            @"Public Class G
+    Public Shared Function Show(Of T)(x As T) As String
+        Return GetType(T).Name
+    End Function
+    Public Shared Function FromLong(l As Long) As String
+        Return Show(CInt(l))
+    End Function
+End Class");
+    }
 }
