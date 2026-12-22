@@ -39,6 +39,8 @@ public class NullArgumentOverloadTests
         public static string H(object o) { return "object"; }
         public string this[int i] { get { return "int"; } }
         public string this[object o] { get { return "object"; } }
+        public string M(int i) { return "int"; }
+        public string M(object o) { return "object"; }
         public static string P(int i) { return "int"; }
         public static string P(params int[] values) { return values == null ? "null array" : "params"; }
         public static string OneElement(params string[] values) { return values == null ? "null array" : "one element"; }
@@ -178,6 +180,20 @@ public class NullArgumentOverloadTests
         Assert.Equal("object", ((NullArgumentMarkerAttribute)System.Attribute.GetCustomAttribute(typeof(MarkedWithNull), typeof(NullArgumentMarkerAttribute))).Chosen);
         Assert.Equal("string, Type", ((NullArgumentMarkerAttribute)System.Attribute.GetCustomAttribute(typeof(MarkedWithTwoNulls), typeof(NullArgumentMarkerAttribute))).Chosen);
     }
+
+#nullable enable
+    [Fact]
+    public static void NullForgivingNullPicksTheSameOverloadAsInCSharp()
+    {
+        Target? target = new Target(1);
+
+        Assert.Equal("object", Target.F(null!));
+        Assert.Equal("object", Target.F((null)!));
+        Assert.Equal("object", Target.F((null!)));
+        Assert.Equal("object", new Target(null!).Chosen);
+        Assert.Equal("object", target?.M(null!));
+    }
+#nullable restore
 
     [Fact]
     public static void NullWithoutValueTypeAlternativeIsUnchanged()

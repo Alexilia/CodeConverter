@@ -31,14 +31,21 @@ internal static class SyntaxExtensions
         return expression;
     }
 
-    /// <summary>The outermost parentheses directly around <paramref name="expression"/>, which is where it meets its syntactic context</summary>
-    public static CS.Syntax.ExpressionSyntax OutermostParenthesizedOrSelf(this CS.Syntax.ExpressionSyntax expression)
+    /// <summary>
+    /// The outermost parentheses or null-forgiving operators directly around <paramref name="expression"/>, which is where it meets
+    /// its syntactic context. Neither changes the value: the null-forgiving operator has no effect at run time.
+    /// https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/null-forgiving
+    /// </summary>
+    public static CS.Syntax.ExpressionSyntax OutermostParenthesizedOrNullForgivingOrSelf(this CS.Syntax.ExpressionSyntax expression)
     {
-        while (expression.Parent is CS.Syntax.ParenthesizedExpressionSyntax parenthesized) expression = parenthesized;
+        while (expression.Parent is CS.Syntax.ParenthesizedExpressionSyntax
+               or CS.Syntax.PostfixUnaryExpressionSyntax { RawKind: (int)CS.SyntaxKind.SuppressNullableWarningExpression }) {
+            expression = (CS.Syntax.ExpressionSyntax)expression.Parent;
+        }
         return expression;
     }
 
-    /// <inheritdoc cref="OutermostParenthesizedOrSelf(CS.Syntax.ExpressionSyntax)"/>
+    /// <summary>The outermost parentheses directly around <paramref name="expression"/>, which is where it meets its syntactic context</summary>
     public static VBSyntax.ExpressionSyntax OutermostParenthesizedOrSelf(this VBSyntax.ExpressionSyntax expression)
     {
         while (expression.Parent is VBSyntax.ParenthesizedExpressionSyntax parenthesized) expression = parenthesized;
